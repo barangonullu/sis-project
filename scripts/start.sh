@@ -26,9 +26,39 @@ source "$ENV_FILE"
 : "${NETWORK_NAME:?NETWORK_NAME is not set}"
 : "${VOLUME_NAME:?VOLUME_NAME is not set}"
 
-log "TODO: create network ${NETWORK_NAME} (idempotent)"
-log "TODO: create volume ${VOLUME_NAME} (idempotent)"
-log "TODO: start PostgreSQL container"
-log "TODO: wait for database with pg_isready"
-log "TODO: build application image"
-log "TODO: run application container"
+require_docker() {
+    if ! command -v docker >/dev/null 2>&1; then
+        log "Docker is not installed or not in PATH"
+        exit 1
+    fi
+}
+
+create_network() {
+    if docker network inspect "$NETWORK_NAME" >/dev/null 2>&1; then
+        log "Network ${NETWORK_NAME} already exists"
+    else
+        docker network create --driver bridge "$NETWORK_NAME" >/dev/null
+        log "Created network ${NETWORK_NAME}"
+    fi
+}
+
+create_volume() {
+    if docker volume inspect "$VOLUME_NAME" >/dev/null 2>&1; then
+        log "Volume ${VOLUME_NAME} already exists"
+    else
+        docker volume create "$VOLUME_NAME" >/dev/null
+        log "Created volume ${VOLUME_NAME}"
+    fi
+}
+
+main() {
+    require_docker
+    create_network
+    create_volume
+    log "TODO: start PostgreSQL container"
+    log "TODO: wait for database with pg_isready"
+    log "TODO: build application image"
+    log "TODO: run application container"
+}
+
+main "$@"
