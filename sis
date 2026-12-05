@@ -1,0 +1,31 @@
+#!/usr/bin/env bash
+# sis - Run the Student Information System CLI inside a container.
+# Usage: ./sis <command> [options]
+set -euo pipefail
+
+ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+ENV_FILE="${ROOT_DIR}/.env"
+
+if [[ ! -f "$ENV_FILE" ]]; then
+    echo "[sis] Missing .env file. Run: cp .env.example .env" >&2
+    exit 1
+fi
+# shellcheck source=/dev/null
+source "$ENV_FILE"
+
+: "${NETWORK_NAME:?NETWORK_NAME is not set}"
+: "${DB_CONTAINER:?DB_CONTAINER is not set}"
+: "${IMAGE_NAME:?IMAGE_NAME is not set}"
+: "${IMAGE_TAG:?IMAGE_TAG is not set}"
+
+running="$(docker inspect --format '{{.State.Running}}' "$DB_CONTAINER" 2>/dev/null || true)"
+if [[ "$running" != "true" ]]; then
+    echo "[sis] Database is not running. Start it with: ./scripts/start.sh" >&2
+    exit 1
+fi
+
+exec docker run --rm \
+    --network "$NETWORK_NAME" \
+    --env-file "$ENV_FILE" \
+    -e DB_HOST="$DB_CONTAINER" \
+    "${IMAGE_NAME}:${IMAGE_TAG}" "$@"
