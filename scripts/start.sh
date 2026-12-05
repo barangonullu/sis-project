@@ -6,6 +6,9 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PROJECT_ROOT="$(dirname "$SCRIPT_DIR")"
 ENV_FILE="${PROJECT_ROOT}/.env"
 
+DB_IMAGE="postgres:latest"
+DB_READY_TIMEOUT=30
+
 log() { echo "[start] $*"; }
 
 cleanup() {
@@ -25,10 +28,86 @@ source "$ENV_FILE"
 
 : "${NETWORK_NAME:?NETWORK_NAME is not set}"
 : "${VOLUME_NAME:?VOLUME_NAME is not set}"
+: "${DB_CONTAINER:?DB_CONTAINER is not set}"
+: "${POSTGRES_USER:?POSTGRES_USER is not set}"
+: "${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is not set}"
+: "${POSTGRES_DB:?POSTGRES_DB is not set}"
 
-log "TODO: create network ${NETWORK_NAME} (idempotent)"
-log "TODO: create volume ${VOLUME_NAME} (idempotent)"
-log "TODO: start PostgreSQL container"
-log "TODO: wait for database with pg_isready"
-log "TODO: build application image"
-log "TODO: run application container"
+require_docker() {
+    if ! command -v docker >/dev/null 2>&1; then
+        log "Docker is not installed or not in PATH"
+        exit 1
+    fi
+}
+
+create_network() {
+    if docker network inspect "$NETWORK_NAME" >/dev/null 2>&1; then
+        log "Network ${NETWORK_NAME} already exists"
+    else
+        docker network create --driver bridge "$NETWORK_NAME" >/dev/null
+        log "Created network ${NETWORK_NAME}"
+    fi
+}
+
+create_volume() {
+    if docker volume inspect "$VOLUME_NAME" >/dev/null 2>&1; then
+        log "Volume ${VOLUME_NAME} already exists"
+    else
+        docker volume create "$VOLUME_NAME" >/dev/null
+        log "Created volume ${VOLUME_NAME}"
+    fi
+}
+
+start_database() {
+    local state
+    state="$(docker inspect --format '{{.State.Status}}' "$DB_CONTAINER" 2>/dev/null || true)"
+
+    case "$state" in
+        running)
+            log "Database container ${DB_CONTAINER} is already running"
+            ;;
+        "")
+            docker run -d \
+                --name "$DB_CONTAINER" \
+                --network "$NETWORK_NAME" \
+                -e POSTGRES_USER="$POSTGRES_USER" \
+                -e POSTGRES_PASSWORD="$POSTGRES_PASSWORD" \
+                -e POSTGRES_DB="$POSTGRES_DB" \
+                -v "${VOLUME_NAME}:/var/lib/postgresql" \
+                "$DB_IMAGE" >/dev/null
+            log "Started database container ${DB_CONTAINER}"
+            ;;
+        *)
+            docker start "$DB_CONTAINER" >/dev/null
+            log "Restarted existing database container ${DB_CONTAINER} (was ${state})"
+            ;;
+    esac
+}
+
+wait_for_database() {
+    log "Waiting for PostgreSQL (timeout ${DB_READY_TIMEOUT}s)"
+    local elapsed=0
+    until docker exec "$DB_CONTAINER" pg_isready -h localhost \
+            -U "$POSTGRES_USER" -d "$POSTGRES_DB" >/dev/null 2>&1; do
+        if (( elapsed >= DB_READY_TIMEOUT )); then
+            log "Database did not become ready in ${DB_READY_TIMEOUT}s"
+            docker logs --tail 20 "$DB_CONTAINER" >&2 || true
+            exit 1
+        fi
+        sleep 1
+        elapsed=$((elapsed + 1))
+    done
+    log "Database is ready after ${elapsed}s"
+}
+
+main() {
+    require_docker
+    create_network
+    create_volume
+    start_database
+    wait_for_database
+    log "TODO: build application image"
+    log "TODO: run application container"
+}
+
+main "$@"
