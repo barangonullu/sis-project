@@ -29,6 +29,9 @@ source "$ENV_FILE"
 : "${NETWORK_NAME:?NETWORK_NAME is not set}"
 : "${VOLUME_NAME:?VOLUME_NAME is not set}"
 : "${DB_CONTAINER:?DB_CONTAINER is not set}"
+: "${APP_CONTAINER:?APP_CONTAINER is not set}"
+: "${IMAGE_NAME:?IMAGE_NAME is not set}"
+: "${IMAGE_TAG:?IMAGE_TAG is not set}"
 : "${POSTGRES_USER:?POSTGRES_USER is not set}"
 : "${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is not set}"
 : "${POSTGRES_DB:?POSTGRES_DB is not set}"
@@ -100,14 +103,34 @@ wait_for_database() {
     log "Database is ready after ${elapsed}s"
 }
 
+build_app_image() {
+    log "Building application image ${IMAGE_NAME}:${IMAGE_TAG}"
+    docker build --quiet -t "${IMAGE_NAME}:${IMAGE_TAG}" "$PROJECT_ROOT" >/dev/null
+    log "Image ${IMAGE_NAME}:${IMAGE_TAG} is ready"
+}
+
+run_app() {
+    # The CLI is short-lived, so it is run once to verify that it starts
+    # on the private network. Day-to-day commands go through ./sis.
+    docker rm -f "$APP_CONTAINER" >/dev/null 2>&1 || true
+    docker run --rm \
+        --name "$APP_CONTAINER" \
+        --network "$NETWORK_NAME" \
+        --env-file "$ENV_FILE" \
+        -e DB_HOST="$DB_CONTAINER" \
+        "${IMAGE_NAME}:${IMAGE_TAG}"
+    log "Application container ran successfully on ${NETWORK_NAME}"
+}
+
 main() {
     require_docker
     create_network
     create_volume
     start_database
     wait_for_database
-    log "TODO: build application image"
-    log "TODO: run application container"
+    build_app_image
+    run_app
+    log "SIS is ready. Run commands with: ./sis <command>"
 }
 
 main "$@"
