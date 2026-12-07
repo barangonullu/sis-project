@@ -33,7 +33,9 @@ source "$ENV_FILE"
 row() { printf '  %-40s %s\n' "$1" "$2"; }
 
 container_state() {
-    docker inspect --format '{{.State.Status}}' "$1" 2>/dev/null || echo "not created"
+    local state
+    state="$(docker inspect --format '{{.State.Status}}' "$1" 2>/dev/null || true)"
+    echo "${state:-not created}"
 }
 
 show_containers() {
