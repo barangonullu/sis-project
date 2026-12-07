@@ -4,7 +4,7 @@ A command-line Student Information System written in C++ that runs in Docker
 containers and stores data in PostgreSQL. Developed as the individual term
 project for the System Programming course.
 
-> **Status:** Week 1 - project setup in progress.
+> **Status:** Week 2 - Docker image and Bash orchestration scripts are ready.
 
 ## Features (planned)
 - Add, list, update and delete student records
@@ -45,7 +45,16 @@ C++17, CMake, libpqxx, PostgreSQL, Docker, Bash, GitHub Actions
 ```
 
 ## Docker Hub
-Application image: *coming in Week 2*
+Application image: [barangonullu/sis-project-app](https://hub.docker.com/r/barangonullu/sis-project-app)
+
+| Tag | Description |
+|-----|-------------|
+| `v0.1` | First image: build and container setup |
+| `latest` | Most recent build |
+
+```bash
+docker pull barangonullu/sis-project-app:latest
+```
 
 ## License
 This project is licensed under the MIT License. See [LICENSE](LICENSE).
