@@ -1,0 +1,59 @@
+name: CI
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+    branches: [main, develop]
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-24.04
+
+    # Throwaway database for the integration tests. These credentials exist only in CI.
+    services:
+      postgres:
+        image: postgres:latest
+        env:
+          POSTGRES_USER: sis_user
+          POSTGRES_PASSWORD: ci_password
+          POSTGRES_DB: sis_db
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U sis_user -d sis_db"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    env:
+      DB_HOST: localhost
+      DB_PORT: "5432"
+      POSTGRES_USER: sis_user
+      POSTGRES_PASSWORD: ci_password
+      POSTGRES_DB: sis_db
+
+    steps:
+      - name: Check out code
+        uses: actions/checkout@v4
+
+      - name: Install dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            build-essential cmake pkg-config libpqxx-dev libpq-dev libgtest-dev shellcheck
+
+      - name: ShellCheck
+        run: shellcheck scripts/*.sh sis
+
+      - name: Configure
+        run: cmake -B build
+
+      - name: Build
+        run: cmake --build build
+
+      - name: Test
+        run: ctest --test-dir build --output-on-failure
+
+      - name: Build Docker image
+        run: docker build -t sis-project-app:ci .
