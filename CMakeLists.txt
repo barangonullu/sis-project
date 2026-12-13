@@ -36,6 +36,12 @@ if(GTest_FOUND)
     )
     target_link_libraries(unit_tests PRIVATE sis_core GTest::gtest_main)
     gtest_discover_tests(unit_tests)
+    
+    add_executable(integration_tests
+        tests/integration/test_student_repository.cpp
+    )
+    target_link_libraries(integration_tests PRIVATE sis_core GTest::gtest_main)
+    gtest_discover_tests(integration_tests)
 else()
     message(STATUS "GoogleTest not found: tests are not built")
 endif()
