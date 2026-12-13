@@ -24,8 +24,15 @@ if [[ "$running" != "true" ]]; then
     exit 1
 fi
 
+# Logs are written to logs/sis.log in the project folder.
+LOG_DIR="${ROOT_DIR}/logs"
+mkdir -p "$LOG_DIR"
+
 exec docker run --rm \
+    --user "$(id -u):$(id -g)" \
     --network "$NETWORK_NAME" \
     --env-file "$ENV_FILE" \
     -e DB_HOST="$DB_CONTAINER" \
+    -e LOG_FILE=/logs/sis.log \
+    -v "${LOG_DIR}:/logs" \
     "${IMAGE_NAME}:${IMAGE_TAG}" "$@"
