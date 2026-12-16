@@ -1,0 +1,14 @@
+# Build output and local artifacts
+build/
+*.log
+logs/
+
+# Secrets
+.env
+
+# Not needed inside the image
+.git/
+.github/
+docs/
+scripts/
+tests/
