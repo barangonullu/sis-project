@@ -17,7 +17,7 @@
 namespace {
 
 void printUsage() {
-    std::cout << "SIS - Student Information System v0.1\n"
+    std::cout << "SIS - Student Information System v1.0\n"
                  "\n"
                  "Usage:\n"
                  "  sis add --id <id> --name <name> --surname <surname> --dept <department> --email <email>\n"
